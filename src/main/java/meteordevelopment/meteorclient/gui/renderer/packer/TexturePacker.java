@@ -107,10 +107,11 @@ public class TexturePacker {
         }
         ((Buffer) buffer).rewind();
 
-        images.add(new Image(buffer, texture.add(width, height), width, height, true));
+        TextureRegion region = new TextureRegion(width, height);
+        texture.add(region);
+
+        images.add(new Image(buffer, region, width, height, false));
     }
-
-
 
     public Texture pack() {
         // Calculate final width and height and image positions
@@ -194,5 +195,4 @@ public class TexturePacker {
             if (stb) STBImage.stbi_image_free(buffer);
         }
     }
-} 
-
+}
