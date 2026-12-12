@@ -74,7 +74,9 @@ public class TexturePacker {
         return null;
     }
 
-        private void addResized(GuiTexture texture, ByteBuffer srcImage, int srcWidth, int srcHeight, int width, int height) {
+    private void addResized(GuiTexture texture, ByteBuffer srcImage, int srcWidth, int srcHeight, int width) {
+        int height = (int) ((double) srcHeight / srcWidth * width);
+
         java.awt.image.BufferedImage src = new java.awt.image.BufferedImage(srcWidth, srcHeight, java.awt.image.BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < srcHeight; y++) {
             for (int x = 0; x < srcWidth; x++) {
@@ -105,8 +107,9 @@ public class TexturePacker {
         }
         ((Buffer) buffer).rewind();
 
-        images.add(new Image(buffer, texture, width, height, true));
+        images.add(new Image(buffer, texture.add(width, height), width, height, true));
     }
+
 
 
     public Texture pack() {
