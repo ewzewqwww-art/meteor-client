@@ -12,7 +12,6 @@ import meteordevelopment.meteorclient.renderer.Texture;
 import net.minecraft.util.Identifier;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.stb.STBImage;
-import org.lwjgl.stb.STBImageResize;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 
@@ -75,18 +74,40 @@ public class TexturePacker {
         return null;
     }
 
-    private void addResized(GuiTexture texture, ByteBuffer srcImageBuffer, int srcWidth, int srcHeight, int width) {
-        double scaleFactor = (double) width / srcWidth;
-        int height = (int) (srcHeight * scaleFactor);
+        private void addResized(GuiTexture texture, ByteBuffer srcImage, int srcWidth, int srcHeight, int width, int height) {
+        java.awt.image.BufferedImage src = new java.awt.image.BufferedImage(srcWidth, srcHeight, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < srcHeight; y++) {
+            for (int x = 0; x < srcWidth; x++) {
+                int i = (y * srcWidth + x) * 4;
+                int r = srcImage.get(i) & 0xFF;
+                int g = srcImage.get(i + 1) & 0xFF;
+                int b = srcImage.get(i + 2) & 0xFF;
+                int a = srcImage.get(i + 3) & 0xFF;
+                src.setRGB(x, y, (a << 24) | (r << 16) | (g << 8) | b);
+            }
+        }
 
-        ByteBuffer imageBuffer = BufferUtils.createByteBuffer(width * height * 4);
-        STBImageResize.stbir_resize_uint8(srcImageBuffer, srcWidth, srcHeight, 0, imageBuffer, width, height, 0, 4);
+        java.awt.Image scaled = src.getScaledInstance(width, height, java.awt.Image.SCALE_SMOOTH);
+        java.awt.image.BufferedImage dst = new java.awt.image.BufferedImage(width, height, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics2D g2d = dst.createGraphics();
+        g2d.drawImage(scaled, 0, 0, null);
+        g2d.dispose();
 
-        TextureRegion region = new TextureRegion(width, height);
-        texture.add(region);
+        ByteBuffer buffer = BufferUtils.createByteBuffer(width * height * 4);
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                int argb = dst.getRGB(x, y);
+                buffer.put((byte) ((argb >> 16) & 0xFF));
+                buffer.put((byte) ((argb >> 8) & 0xFF));
+                buffer.put((byte) (argb & 0xFF));
+                buffer.put((byte) ((argb >> 24) & 0xFF));
+            }
+        }
+        ((Buffer) buffer).rewind();
 
-        images.add(new Image(imageBuffer, region, width, height, false));
+        images.add(new Image(buffer, texture, width, height, true));
     }
+
 
     public Texture pack() {
         // Calculate final width and height and image positions
